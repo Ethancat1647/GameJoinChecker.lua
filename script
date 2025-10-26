@@ -1,0 +1,62 @@
+local BlacklistedUsers = { 
+
+}
+
+local BlacklistedCommunities = {
+
+}
+
+local OverrideUsers = {
+
+}
+
+
+--DO NOT CHANGE ANYTHING BELOW THIS LINE UNLESS YOU KNOW WHAT YOU'RE DOING
+
+--====================================================================================================--
+
+
+local BL_INDIVIDUAL_MESSAGE = "Your account has been Banned"
+local BL_GROUP_MESSAGE = "You are in a blacklisted Community ({CommunityName})"
+
+local GroupService = game:GetService("GroupService")
+local Tween = game:GetService("TweenService")
+
+local function KickPlayer(plr: Player, group: any?)
+    plr.CharacterAdded:Connect(function(char)
+        for _,v in char:GetDescendants() do
+            if not v:IsA("BasePart") then continue end
+            v:Destroy()
+        end
+    end)
+    plr:LoadCharacter()
+    local ui = script.GameJoinFail:Clone()
+    if group then
+        ui.Body.Reason.Text = '<b>Reason:</b><br/><font size="20">'..BL_GROUP_MESSAGE:gsub("communityId}", group.Id):gsub("{communityName}", group.Name)..'</font>'
+    else
+        ui.Body.Reason.Text = '<b>Reason:</b><br/><font size="20">'..BL_INDIVIDUAL_MESSAGE..'</font>'
+    end
+    ui.Parent = plr.PlayerGui
+    ui.Body.TimerScript.Enabled = true
+    task.delay(20, plr.Kick, plr, "Automatically Disconnected")
+end
+
+local function CheckPlayer(plr:Player)
+    if table.find(OverrideUsers, tostring(plr.UserId)) then
+        return
+    end
+    if table.find(BlacklistedUsers, tostring(plr.UserId)) then 
+        return KickPlayer(plr) 
+    end
+    local groups = GroupService:GetGroupsAsync(plr.UserId)
+    for _,v in groups do
+        if table.find(BlacklistedCommunities, tostring(v.Id)) then
+            return KickPlayer(plr, v)
+        end
+    end
+end
+
+
+game.Players.PlayerAdded:Connect(function(h)
+    CheckPlayer(h)
+end)
